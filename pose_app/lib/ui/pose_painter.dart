@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import '../utils/angle_utils.dart';
+import '../utils/physics_utils.dart';
 
 class PosePainter extends CustomPainter {
   PosePainter(this.poses, this.absoluteImageSize, this.rotation);
@@ -25,6 +26,14 @@ class PosePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.0
       ..color = Colors.blue;
+
+    final comPaint = Paint()
+      ..color = Colors.red
+      ..style = PaintingStyle.fill;
+
+    final globalComPaint = Paint()
+      ..color = Colors.purple
+      ..style = PaintingStyle.fill;
 
     for (final pose in poses) {
       pose.landmarks.forEach((_, landmark) {
@@ -70,6 +79,45 @@ class PosePainter extends CustomPainter {
       _drawAngle(canvas, size, pose, PoseLandmarkType.rightShoulder, PoseLandmarkType.rightElbow, PoseLandmarkType.rightWrist);
       _drawAngle(canvas, size, pose, PoseLandmarkType.leftHip, PoseLandmarkType.leftKnee, PoseLandmarkType.leftAnkle);
       _drawAngle(canvas, size, pose, PoseLandmarkType.rightHip, PoseLandmarkType.rightKnee, PoseLandmarkType.rightAnkle);
+
+      // Individual Center of Mass
+      final com = PhysicsUtils.calculateCenterOfMass(pose);
+      if (com != null) {
+        canvas.drawCircle(
+          Offset(_translateX(com.dx, rotation, size, absoluteImageSize),
+              _translateY(com.dy, rotation, size, absoluteImageSize)),
+          6.0,
+          comPaint,
+        );
+      }
+    }
+
+    // Global Center of Mass
+    final globalCom = PhysicsUtils.calculateGlobalCenterOfMass(poses);
+    if (globalCom != null) {
+      final translatedGlobalCom = Offset(
+        _translateX(globalCom.dx, rotation, size, absoluteImageSize),
+        _translateY(globalCom.dy, rotation, size, absoluteImageSize),
+      );
+      canvas.drawCircle(translatedGlobalCom, 10.0, globalComPaint);
+
+      // Stability Check
+      final stable = PhysicsUtils.isStable(poses, globalCom);
+      final textSpan = TextSpan(
+        text: stable ? 'STABLE' : 'UNSTABLE',
+        style: TextStyle(
+          color: stable ? Colors.green : Colors.red,
+          fontSize: 24,
+          fontWeight: FontWeight.bold,
+          backgroundColor: Colors.black54,
+        ),
+      );
+      final textPainter = TextPainter(
+        text: textSpan,
+        textDirection: TextDirection.ltr,
+      );
+      textPainter.layout();
+      textPainter.paint(canvas, Offset(20, size.height - 60));
     }
   }
 
@@ -82,7 +130,7 @@ class PosePainter extends CustomPainter {
       final angle = AngleUtils.calculateAngle(p1, p2, p3);
       final textSpan = TextSpan(
         text: '${angle.toStringAsFixed(1)}°',
-        style: const TextStyle(color: Colors.red, fontSize: 18, fontWeight: FontWeight.bold),
+        style: const TextStyle(color: Colors.red, fontSize: 16, fontWeight: FontWeight.bold),
       );
       final textPainter = TextPainter(
         text: textSpan,
@@ -120,6 +168,6 @@ class PosePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(PosePainter oldDelegate) {
-    return oldDelegate.absoluteImageSize != absoluteImageSize || oldDelegate.poses != poses;
+    return oldDelegate.poses != poses;
   }
 }

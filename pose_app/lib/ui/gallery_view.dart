@@ -58,23 +58,14 @@ class _GalleryViewState extends State<GalleryView> {
           setState(() {});
           _videoController!.play();
           _videoController!.setLooping(true);
-          _videoController!.addListener(_processVideoFrame);
         });
+      // Implementation note: For full video processing,
+      // use plugins like 'ffmpeg_kit_flutter' to extract frames.
     }
-  }
-
-  void _processVideoFrame() async {
-    if (_videoController == null || !_videoController!.value.isInitialized) return;
-    // Note: In a real app, extracting frames from VideoPlayer for ML Kit is complex
-    // and usually requires a different approach (like a platform plugin).
-    // For this boilerplate, we'll focus on the UI and static tracking logic.
-    // In a production app, you might use 'ffmpeg_kit_flutter' to extract frames.
   }
 
   Future<void> _processImage(File file) async {
     final inputImage = InputImage.fromFile(file);
-
-    // To get image size for the painter
     final decodedImage = await decodeImageFromList(file.readAsBytesSync());
     _imageSize = Size(decodedImage.width.toDouble(), decodedImage.height.toDouble());
 
