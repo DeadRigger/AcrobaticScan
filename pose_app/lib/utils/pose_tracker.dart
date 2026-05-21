@@ -12,7 +12,7 @@ class PoseTracker {
     }
 
     final currentLandmarks = poses.first.landmarks;
-    if (_previousLandmarks == null) {
+    if (_previousLandmarks == null || _startTime == null) {
       _previousLandmarks = currentLandmarks;
       _startTime = DateTime.now();
       return 0.0;
@@ -21,7 +21,9 @@ class PoseTracker {
     bool isMoving = false;
     for (var type in currentLandmarks.keys) {
       final p1 = currentLandmarks[type]!;
-      final p2 = _previousLandmarks![type]!;
+      final p2 = _previousLandmarks![type];
+
+      if (p2 == null) continue;
 
       // Basic distance check for movement
       double dx = p1.x - p2.x;
@@ -35,10 +37,13 @@ class PoseTracker {
     if (isMoving) {
       _reset();
       _previousLandmarks = currentLandmarks;
+      _startTime = DateTime.now(); // Start timing after movement stopped/started again
       return 0.0;
     } else {
       _previousLandmarks = currentLandmarks;
-      return DateTime.now().difference(_startTime!).inMilliseconds / 1000.0;
+      // Safety check for _startTime, though it should be initialized above
+      final start = _startTime ?? DateTime.now();
+      return DateTime.now().difference(start).inMilliseconds / 1000.0;
     }
   }
 
